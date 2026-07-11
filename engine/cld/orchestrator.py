@@ -290,6 +290,7 @@ def run_plan_parallel(
     git_runner: Callable[[list[str], str], tuple[int, str]] | None = None,
     test_runner: Callable[[str], str] | None = None,
     rung_planner: Callable | None = None,
+    default_dispatch_source: str = "default",
 ) -> PlanResult:
     """Run a plan with DAG-aware parallel fan-out.
 
@@ -346,7 +347,7 @@ def run_plan_parallel(
         if rung_planner is None:
             # UNCHANGED existing body — single _executor_for dispatch with max_retries
             slice_executor, resolved_spec = _executor_for(task)
-            _src = "tag" if task.executor else "default"
+            _src = "tag" if task.executor else default_dispatch_source
             if repo_dir is not None and git_runner is not None:
                 with worktree(repo_dir, f"slice-{task.id}", runner=git_runner) as wt_path:
                     res = deliver_slice(
@@ -378,7 +379,9 @@ def run_plan_parallel(
             if _i > 0:
                 emit("escalate", slice_id=task.id,
                      from_rung=rungs[_i - 1][0], to_rung=rung_name)
-            _src = "tag" if task.executor else ("escalated" if _i > 0 else "default")
+            _src = "tag" if task.executor else (
+                "escalated" if _i > 0 else default_dispatch_source
+            )
             ex = executor_factory(spec) if executor_factory is not None else executor
             if repo_dir is not None and git_runner is not None:
                 with worktree(repo_dir, f"slice-{task.id}", runner=git_runner) as wt:

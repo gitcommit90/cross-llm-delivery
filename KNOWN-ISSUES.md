@@ -25,9 +25,9 @@ Honest scope notes. None of these block normal use; each names its workaround.
 - **`.cld/events.jsonl` is one stream per build**: starting a NEW build (fresh ledger) truncates
   the previous build's stream. If you need to keep a trace, copy it before starting the next
   build. (Designed future fix: per-run subdirectories.)
-- **`source` labeling:** a model chosen via the build-level `--executor` flag is labeled
-  `default` in dispatch events — only per-slice `executor:` tags get `source=tag`. Escalations
-  are labeled `escalated`.
+- **`source` labeling:** per-slice `executor:` tags get `source=tag`. A build-level `--executor`
+  that names a specific model gets `source=chosen`. Bare-provider defaults and tier routing get
+  `source=default`. Escalations are labeled `escalated`.
 
 ## Validation evidence
 - Model validation statuses live in `~/.cld/validation-evidence.json` — **machine-local**. A

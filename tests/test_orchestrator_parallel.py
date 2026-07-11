@@ -418,3 +418,44 @@ def test_chosen_by_recorded(tmp_path):
     assert ledger.get("B").chosen_by == "you"
 
 
+def test_explicit_build_executor_emits_chosen_source(tmp_path):
+    """Issue #12: build-level --executor with a named model -> source=chosen, not default."""
+    from cld.orchestrator import run_plan_parallel
+    from cld.ledger import Ledger
+    from cld.executors.base import SliceTask, ExecutorResult
+    from cld import telemetry
+
+    class _Cap:
+        def __init__(self):
+            self.records = []
+        def emit(self, r):
+            self.records.append(r)
+
+    class _Ok:
+        def __init__(self, spec):
+            self.spec = spec
+        def run(self, task, workdir, feedback=None):
+            return ExecutorResult(ok=True, diff="", files_changed=["x"], raw_log="")
+
+    cap = _Cap()
+    telemetry.set_sink(cap)
+    try:
+        task = SliceTask(id="T1", brief="b", files=["x"], acceptance_test_path="t.py")
+        spec = "opencode:opencode/kimi-k2.7-code"
+        run_plan_parallel(
+            [task], Ledger(str(tmp_path / "l.json")),
+            executor_factory=lambda s: _Ok(s),
+            default_spec=spec,
+            rung_planner=lambda t: [("workhorse", spec, 2)],
+            default_dispatch_source="chosen",
+            judge_fn=lambda **kw: type("J", (), {"passed": True, "failing_tests": []})(),
+            test_runner=lambda *a, **k: "ok",
+        )
+    finally:
+        telemetry.set_sink(None)
+
+    ds = next(r for r in cap.records if r["type"] == "dispatch_start")
+    assert ds["source"] == "chosen"
+    assert ds["model"] == spec
+
+

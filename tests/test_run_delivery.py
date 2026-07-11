@@ -235,7 +235,7 @@ def test_provider_of_spec():
 def test_build_rung_planner_untagged_uses_provider_workhorse():
     import skill.scripts.run_delivery as rd
     from cld.executors.base import SliceTask
-    planner = rd.build_rung_planner("antigravity", evidence={})
+    planner, _src = rd.build_rung_planner("antigravity", evidence={})
     rungs = planner(SliceTask(id="S", brief="b", files=["x"], acceptance_test_path="t.py",
                               complexity="standard"))
     assert rungs == [("workhorse", "antigravity:Gemini 3.1 Pro (High)", 2)]
@@ -247,7 +247,8 @@ def test_build_rung_planner_honors_explicit_model_at_entry():
     # must run kimi, not deepseek-v4-pro. The entry rung carries the exact spec.
     import skill.scripts.run_delivery as rd
     from cld.executors.base import SliceTask
-    planner = rd.build_rung_planner("opencode:opencode/kimi-k2.7-code", evidence={})
+    planner, src = rd.build_rung_planner("opencode:opencode/kimi-k2.7-code", evidence={})
+    assert src == "chosen"
     rungs = planner(SliceTask(id="S", brief="b", files=["x"], acceptance_test_path="t.py",
                               complexity="standard"))
     assert rungs[0][1] == "opencode:opencode/kimi-k2.7-code"
@@ -256,7 +257,8 @@ def test_build_rung_planner_honors_explicit_model_at_entry():
 def test_build_rung_planner_tagged_pins():
     import skill.scripts.run_delivery as rd
     from cld.executors.base import SliceTask
-    planner = rd.build_rung_planner("gemini", evidence={})
+    planner, src = rd.build_rung_planner("gemini", evidence={})
+    assert src == "default"
     rungs = planner(SliceTask(id="S", brief="b", files=["x"], acceptance_test_path="t.py",
                               executor="opencode:opencode/claude-opus-4-8"))
     assert rungs == [("workhorse", "opencode:opencode/claude-opus-4-8", 2)]
