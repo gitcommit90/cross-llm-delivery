@@ -45,6 +45,24 @@ def test_by_model_rollup_groups_slices_tokens_source():
     out.encode("cp1252")                                       # cp1252-safe
 
 
+def test_by_model_rollup_shows_chosen_source():
+    events = [
+        {"type": "run_start", "run_id": "a1", "ts": _ts(0)},
+        {"type": "slice_start", "slice_id": "T15", "ts": _ts(0)},
+        {"type": "dispatch_start", "slice_id": "T15",
+         "model": "opencode:opencode/kimi-k2.7-code",
+         "rung": "workhorse", "attempt": 1, "source": "chosen", "ts": _ts(0)},
+        {"type": "dispatch_end", "slice_id": "T15",
+         "model": "opencode:opencode/kimi-k2.7-code",
+         "rc": 0, "tokens": {"total": 593136}, "ms": 10, "ts": _ts(1)},
+        {"type": "slice_done", "slice_id": "T15", "status": "completed", "ts": _ts(1)},
+    ]
+    out = render_status(events, now=_BASE + datetime.timedelta(seconds=3))
+    assert "opencode:opencode/kimi-k2.7-code" in out
+    assert "chosen" in out.lower()
+    assert "593136" in out
+
+
 def test_by_model_shows_cost_when_present():
     events = _events()
     for e in events:  # T2 ran on a metered model -> a per-dispatch dollar cost

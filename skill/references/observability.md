@@ -9,7 +9,7 @@ OpenTelemetry-compatible dashboard. Zero config required — dashboards are opt-
 Every build writes `<repo>/.cld/events.jsonl` (gitignored scratch). One JSON record per line:
 `run_start`, `layer_start`, `slice_start`, `dispatch_start`, `dispatch_end`, `judge_verdict`,
 `retry`, `escalate`, `needs_repair`, `slice_done`, `layer_done`, `run_done`. Every `dispatch_*`
-record carries `model`, `rung`, and `source` (`tag` / `default` / `auto` / `escalated`), so the
+record carries `model`, `rung`, and `source` (`tag` / `chosen` / `default` / `auto` / `escalated`), so the
 stream always says **which model ran which slice and why**.
 
 Read it two ways:

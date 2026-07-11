@@ -556,7 +556,9 @@ def build_rung_planner(default_spec: str, *, evidence=None, max_retries: int = 2
         return plan_rungs(task, provider=provider, evidence=evidence,
                           available_ids=available, max_retries=max_retries, entry_spec=entry_spec)
 
-    return planner
+    # Telemetry: explicit --executor model (entry_spec set) is deliberate, not tier routing.
+    entry_source_hint = "chosen" if entry_spec else "default"
+    return planner, entry_source_hint
 
 
 def prompt_for_executor() -> str:
@@ -720,11 +722,13 @@ def main(argv=None) -> int:
         _warn_unmerged_deps(args.repo, slices, ledger, layer_ids)  # caller-merge preflight
         telemetry.emit("layer_start", layer=idx, slice_ids=list(layer_ids), total=total)
         judge_fn = make_judge_fn(args.repo)
+        _rung_planner, _default_source = build_rung_planner(args.executor or _default_spec())
         result = run_plan_parallel(
             layer_slices, ledger,
             executor_factory=build_executor_factory(),
             default_spec=args.executor or _default_spec(),
-            rung_planner=build_rung_planner(args.executor or _default_spec()),
+            rung_planner=_rung_planner,
+            default_dispatch_source=_default_source,
             judge_fn=judge_fn,
             max_workers=args.workers,
             repo_dir=args.repo, git_runner=git_runner,
@@ -742,11 +746,13 @@ def main(argv=None) -> int:
 
     judge_fn = make_judge_fn(args.repo)
 
+    _rung_planner, _default_source = build_rung_planner(args.executor or _default_spec())
     result = run_plan_parallel(
         slices, ledger,
         executor_factory=build_executor_factory(),
         default_spec=args.executor or _default_spec(),
-        rung_planner=build_rung_planner(args.executor or _default_spec()),
+        rung_planner=_rung_planner,
+        default_dispatch_source=_default_source,
         judge_fn=judge_fn,
         max_workers=args.workers,
         repo_dir=args.repo, git_runner=git_runner,
